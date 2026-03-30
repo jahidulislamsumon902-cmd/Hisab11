@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ডিজিটাল বাকি খাতা - জমা ও খরচ</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 15px; }
+        .container { max-width: 450px; margin: auto; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        
+        .total-card { 
+            background: linear-gradient(135deg, #ff416c, #ff4b2b); 
+            color: white; padding: 25px; border-radius: 15px; 
+            text-align: center; margin-bottom: 20px;
+        }
+        .total-card h1 { margin: 5px 0 0; font-size: 32px; }
+
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
+        
+        .btn-group { display: flex; gap: 10px; margin-top: 5px; }
+        button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; color: white; }
+        .btn-add { background-color: #d32f2f; } /* বাকি যোগ */
+        .btn-pay { background-color: #2e7d32; } /* টাকা জমা/পরিশোধ */
+
+        .customer-row { 
+            background: #fff; border: 1px solid #eee; padding: 15px; 
+            border-radius: 12px; margin-top: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+        .customer-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px; }
+        .customer-name { font-size: 18px; font-weight: bold; color: #333; }
+        .customer-total { font-size: 18px; font-weight: bold; color: #d32f2f; }
+        
+        .product-details { font-size: 13px; margin-top: 10px; }
+        .product-item { display: flex; justify-content: space-between; margin-bottom: 5px; padding: 3px 0; }
+        .plus { color: #d32f2f; } /* বাকির রং লাল */
+        .minus { color: #2e7d32; font-weight: bold; } /* জমার রং সবুজ */
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="total-card">
+        <h3>দোকানের মোট বাকি</h3>
+        <h1>৳ <span id="shopTotal">0</span></h1>
+    </div>
+
+    <input type="text" id="custName" placeholder="কাস্টমারের নাম">
+    <input type="text" id="prodName" placeholder="পণ্যের নাম (জমা দিলে 'নগদ জমা' লিখুন)">
+    <input type="number" id="amount" placeholder="টাকার পরিমাণ (৳)">
+    <input type="date" id="entryDate">
+
+    <div class="btn-group">
+        <button class="btn-add" onclick="processEntry('add')">বাকি যোগ (+)</button>
+        <button class="btn-pay" onclick="processEntry('pay')">টাকা জমা (-)</button>
+    </div>
+
+    <div id="customerContainer"></div>
+</div>
+
+<script>
+    let customers = {};
+    let shopTotal = 0;
+    document.getElementById('entryDate').valueAsDate = new Date();
+
+    function processEntry(type) {
+        const name = document.getElementById('custName').value.trim();
+        let product = document.getElementById('prodName').value.trim();
+        let amount = parseFloat(document.getElementById('amount').value);
+        const date = document.getElementById('entryDate').value;
+
+        if (!name || !amount) {
+            alert("নাম এবং টাকার পরিমাণ দিন!");
+            return;
+        }
+
+        if (!customers[name]) {
+            customers[name] = { totalDue: 0, items: [] };
+        }
+
+        if (type === 'add') {
+            // বাকি যোগ হচ্ছে
+            customers[name].totalDue += amount;
+            shopTotal += amount;
+            customers[name].items.push({ product: product || "অজানা পণ্য", amount: "+" + amount, date, class: "plus" });
+        } else {
+            // টাকা জমা হচ্ছে
+            customers[name].totalDue -= amount;
+            shopTotal -= amount;
+            customers[name].items.push({ product: product || "নগদ জমা", amount: "-" + amount, date, class: "minus" });
+        }
+
+        updateUI();
+        clearInputs();
+    }
+
+    function updateUI() {
+        const container = document.getElementById('customerContainer');
+        document.getElementById('shopTotal').innerText = shopTotal;
+        container.innerHTML = "";
+
+        for (let name in customers) {
+            const customer = customers[name];
+            const div = document.createElement('div');
+            div.className = 'customer-row';
+
+            let productHtml = "";
+            customer.items.forEach(item => {
+                const fDate = item.date.split('-').reverse().join('/');
+                productHtml += `
+                    <div class="product-item ${item.class}">
+                        <span>• ${item.product} (${fDate})</span>
+                        <span>${item.amount} ৳</span>
+                    </div>`;
+            });
+
+            div.innerHTML = `
+                <div class="customer-header">
+                    <span class="customer-name">${name}</span>
+                    <span class="customer-total">${customer.totalDue} ৳</span>
+                </div>
+                <div class="product-details">${productHtml}</div>
+            `;
+            container.appendChild(div);
+        }
+    }
+
+    function clearInputs() {
+        document.getElementById('custName').value = "";
+        document.getElementById('prodName').value = "";
+        document.getElementById('amount').value = "";
+    }
+</script>
+
+</body>
+</html>
